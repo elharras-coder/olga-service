@@ -1,30 +1,64 @@
 let currentScreen = 'welcome';
 let currentCore = 'Психология'; // По умолчанию
+let recognition = null;
+let isRecording = false;
+let chatHistory = [];
 
 function startCoreChat(core) {
-  currentCore = core;
-  const badge = document.getElementById('active-core-badge');
+  // Если ядро не передано (например, при прямом переходе в чат), ставим по умолчанию
+  currentCore = core || currentCore || 'Психология';
+  
   const header = document.querySelector('.chat-header');
   const status = document.getElementById('chat-status');
+  const selector = document.getElementById('chat-core-selector');
 
-  if (badge) {
-    badge.textContent = core;
-    badge.className = 'core-badge ' + (core === 'Психология' ? 'psychology' : 'esoterica');
+  // Обновляем кнопки селектора в шапке
+  if (selector) {
+    const btns = selector.querySelectorAll('.chat-core-btn');
+    btns.forEach(btn => {
+      btn.classList.remove('active');
+      if (btn.textContent.includes(currentCore)) {
+        btn.classList.add('active');
+      }
+    });
   }
   
+  if (header) {
+    header.className = 'chat-header ' + (currentCore === 'Психология' ? 'psychology' : 'esoterica');
+  }
+
+  if (status) {
+    status.textContent = 'активно ядро: ' + currentCore;
+  }
+
+  navigateTo('chat');
+}
+
+function switchChatCore(core) {
+  currentCore = core;
+  
+  // Обновляем селектор
+  const selector = document.getElementById('chat-core-selector');
+  if (selector) {
+    const btns = selector.querySelectorAll('.chat-core-btn');
+    btns.forEach(btn => {
+      btn.classList.remove('active');
+      if (btn.textContent.includes(core)) {
+        btn.classList.add('active');
+      }
+    });
+  }
+
+  // Обновляем шапку
+  const header = document.querySelector('.chat-header');
   if (header) {
     header.className = 'chat-header ' + (core === 'Психология' ? 'psychology' : 'esoterica');
   }
 
-  if (status) {
-    status.textContent = 'активно ядро: ' + core;
-  }
+  const status = document.getElementById('chat-status');
+  if (status) status.textContent = 'активно ядро: ' + core;
 
-  // Очистим чат при смене ядра (или можно оставить)
-  // document.getElementById('chat-messages').innerHTML = '';
-  // addMessage(`Запущено ядро «${core}». Чем могу помочь?`, 'bot');
-
-  navigateTo('chat');
+  showToast(`Ядро переключено на: ${core}`);
 }
 
 function navigateTo(screenId) {
@@ -57,9 +91,21 @@ function navigateTo(screenId) {
 
   // Scroll chat to bottom if navigating to chat
   if (screenId === 'chat') {
+    // Синхронизируем UI чата с текущим ядром при входе
+    const selector = document.getElementById('chat-core-selector');
+    if (selector) {
+      const btns = selector.querySelectorAll('.chat-core-btn');
+      btns.forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.textContent.includes(currentCore)) btn.classList.add('active');
+      });
+    }
+    const status = document.getElementById('chat-status');
+    if (status) status.textContent = 'активно ядро: ' + currentCore;
+
     setTimeout(() => {
       const msgs = document.getElementById('chat-messages');
-      msgs.scrollTop = msgs.scrollHeight;
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
     }, 100);
   }
 }
@@ -88,12 +134,17 @@ async function sendMessageToServer(text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
         message: text,
-        core: currentCore 
+        core: currentCore,
+        history: chatHistory
       })
     });
     const data = await response.json();
     hideTyping();
     if (data.reply) {
+      chatHistory.push({ role: 'user', content: text });
+      chatHistory.push({ role: 'assistant', content: data.reply });
+      if (chatHistory.length > 30) chatHistory = chatHistory.slice(chatHistory.length - 30);
+      
       addMessage(data.reply, 'bot');
     } else {
       addMessage('Произошла ошибка при получении ответа.', 'bot');
@@ -133,6 +184,85 @@ function handleChatKey(event) {
   if (event.key === 'Enter') sendMessage();
 }
 
+// ========== VOICE INPUT ==========
+function toggleVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = document.getElementById('voice-btn');
+    const input = document.getElementById('chat-input');
+
+    if (!SpeechRecognition) {
+        alert("К сожалению, ваш браузер не поддерживает голосовой ввод.");
+        return;
+    }
+
+    if (isRecording) {
+        recognition.stop();
+        return;
+    }
+
+    if (!recognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            btn.classList.add('recording');
+            input.placeholder = "Слушаю вас...";
+        };
+
+        recognition.onresult = (event) => {
+            let finalText = '';
+            let interimText = '';
+            for (let i = 0; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalText += transcript + ' ';
+                } else {
+                    interimText += transcript;
+                }
+            }
+            input.value = (finalText + interimText).trim();
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Speech recognition error:", event.error);
+            if (event.error === 'aborted' || event.error === 'network') {
+                // Не останавливаем UI при временных ошибках, пробуем перезапустить
+                if (isRecording) {
+                    try { recognition.start(); } catch(e) {}
+                    return;
+                }
+            }
+            stopRecordingUI();
+        };
+
+        recognition.onend = () => {
+            // Авто-перезапуск если пользователь не нажал стоп
+            if (isRecording) {
+                try { recognition.start(); } catch(e) { stopRecordingUI(); }
+                return;
+            }
+            stopRecordingUI();
+        };
+    }
+
+    try {
+        recognition.start();
+    } catch (e) {
+        console.error("Recognition start error:", e);
+    }
+}
+
+function stopRecordingUI() {
+    isRecording = false;
+    const btn = document.getElementById('voice-btn');
+    const input = document.getElementById('chat-input');
+    if (btn) btn.classList.remove('recording');
+    if (input) input.placeholder = "Сообщение...";
+}
+
 function addMessage(text, sender) {
   const container = document.getElementById('chat-messages');
   const msg = document.createElement('div');
@@ -142,10 +272,76 @@ function addMessage(text, sender) {
   const time = now.getHours().toString().padStart(2, '0') + ':' + 
                now.getMinutes().toString().padStart(2, '0');
   
-  msg.innerHTML = text.replace(/\n/g, '<br>') + 
-    '<div class="message-time">' + time + '</div>';
+  // Создаем контейнер для текста
+  let contentHtml = text.replace(/\n/g, '<br>');
+  
+  // Добавляем функциональные кнопки для ответов бота
+  if (sender === 'bot') {
+    contentHtml += `
+      <div class="message-actions">
+        <button class="action-btn copy-btn" title="Копировать текст">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        </button>
+        <button class="action-btn reply-btn" title="Ответить">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+        </button>
+        <button class="action-btn save-btn" title="В базу знаний">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+        </button>
+      </div>`;
+  }
+  
+  msg.innerHTML = contentHtml + '<div class="message-time">' + time + '</div>';
   
   container.appendChild(msg);
+  
+  // Логика кнопок
+  if (sender === 'bot') {
+    const copyBtn = msg.querySelector('.copy-btn');
+    const replyBtn = msg.querySelector('.reply-btn');
+    const saveBtn = msg.querySelector('.save-btn');
+    const input = document.getElementById('chat-input');
+
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Текст скопирован!');
+        });
+      };
+    }
+
+    if (replyBtn && input) {
+      replyBtn.onclick = () => {
+        input.focus();
+      };
+    }
+
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        showToast('Сохранение в базу...');
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: text,
+              core: currentCore,
+              title: `Ответ_AI_${time}.txt`
+            })
+          });
+          if (res.ok) {
+            showToast('Успешно сохранено! ✅');
+            loadDocuments();
+          } else {
+            showToast('Ошибка сохранения ❌');
+          }
+        } catch (e) {
+          showToast('Ошибка сети ❌');
+        }
+      };
+    }
+  }
+
   container.scrollTop = container.scrollHeight;
 }
 

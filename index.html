@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover">
     <title>Ключ Баланса — Личный смарт-помощник Ольги</title>
     <meta name="description"
         content="Персональный AI-помощник для метода Ключ Баланса. База знаний, консультации, создание контента.">
@@ -29,7 +29,7 @@
                     <div class="welcome-glow g3"></div>
 
                     <!-- Fine decorative arcs (top area) -->
-                    <svg class="welcome-arcs" viewBox="0 0 390 200" preserveAspectRatio="none">
+                    <svg class="welcome-arcs" viewBox="0 0 390 200" preserveAspectRatio="none" width="100%" height="100%">
                         <path d="M0 120 Q95 60 195 100 T390 80" fill="none" stroke="rgba(114,199,192,0.18)"
                             stroke-width="1.2" />
                         <path d="M0 140 Q120 80 200 115 T390 95" fill="none" stroke="rgba(184,165,147,0.14)"
@@ -41,7 +41,7 @@
                     <!-- Wave landscape layers -->
                     <div class="welcome-waves">
                         <!-- Deepest wave (dark teal) -->
-                        <svg class="wave wave-1" viewBox="0 0 390 300" preserveAspectRatio="none">
+                        <svg class="wave wave-1" viewBox="0 0 390 300" preserveAspectRatio="none" width="100%" height="100%">
                             <defs>
                                 <linearGradient id="wg1" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" style="stop-color:#3C7F7A;stop-opacity:0.40" />
@@ -54,7 +54,7 @@
                         </svg>
 
                         <!-- Mid-deep wave (soft aqua) -->
-                        <svg class="wave wave-2" viewBox="0 0 390 300" preserveAspectRatio="none">
+                        <svg class="wave wave-2" viewBox="0 0 390 300" preserveAspectRatio="none" width="100%" height="100%">
                             <defs>
                                 <linearGradient id="wg2" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" style="stop-color:#A8D9D1;stop-opacity:0.35" />
@@ -68,7 +68,7 @@
                         </svg>
 
                         <!-- Mid wave (taupe blend) -->
-                        <svg class="wave wave-3" viewBox="0 0 390 300" preserveAspectRatio="none">
+                        <svg class="wave wave-3" viewBox="0 0 390 300" preserveAspectRatio="none" width="100%" height="100%">
                             <defs>
                                 <linearGradient id="wg3" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" style="stop-color:#B8A593;stop-opacity:0.50" />
@@ -82,7 +82,7 @@
                         </svg>
 
                         <!-- Front wave (warm sand, most opaque) -->
-                        <svg class="wave wave-4" viewBox="0 0 390 300" preserveAspectRatio="none">
+                        <svg class="wave wave-4" viewBox="0 0 390 300" preserveAspectRatio="none" width="100%" height="100%">
                             <defs>
                                 <linearGradient id="wg4" x1="0%" y1="0%" x2="100%" y2="0%">
                                     <stop offset="0%" style="stop-color:#F4EFEA;stop-opacity:0.75" />
@@ -95,7 +95,7 @@
                         </svg>
 
                         <!-- Foreground wave (sandy base) -->
-                        <svg class="wave wave-5" viewBox="0 0 390 300" preserveAspectRatio="none">
+                        <svg class="wave wave-5" viewBox="0 0 390 300" preserveAspectRatio="none" width="100%" height="100%">
                             <defs>
                                 <linearGradient id="wg5" x1="0%" y1="0%" x2="0%" y2="100%">
                                     <stop offset="0%" style="stop-color:#E8DDD4;stop-opacity:0.85" />
@@ -240,7 +240,10 @@
                     <div class="chat-bot-info">
                         <div class="chat-bot-name">Помощник Ольги</div>
                         <div class="chat-bot-status" id="chat-status">онлайн</div>
-                        <div id="active-core-badge" class="core-badge psychology">Психология</div>
+                        <div class="chat-core-selector" id="chat-core-selector">
+                            <button class="chat-core-btn psychology active" onclick="switchChatCore('Психология')">🌿 Психология</button>
+                            <button class="chat-core-btn esoterica" onclick="switchChatCore('Эзотерика')">✨ Эзотерика</button>
+                        </div>
                     </div>
                     <div class="home-avatar" style="width:38px;height:38px;">
                         <svg viewBox="0 0 24 24" style="width:18px;height:18px;">
@@ -276,6 +279,14 @@
                     <div class="chat-input-wrapper">
                         <input type="text" class="chat-input" id="chat-input" placeholder="Сообщение..."
                             onkeypress="handleChatKey(event)">
+                        <button class="chat-voice" id="voice-btn" onclick="toggleVoice()">
+                            <svg viewBox="0 0 24 24">
+                                <path
+                                    d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                                <path
+                                    d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                            </svg>
+                        </button>
                         <button class="chat-send" onclick="sendMessage()">
                             <svg viewBox="0 0 24 24">
                                 <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />

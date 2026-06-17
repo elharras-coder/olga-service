@@ -5,3 +5,9 @@ uploads/
 .DS_Store
 server.log
 server.pid
+
+# Private — личный конфиг персоны Ольги, не публиковать
+persona.md
+persona.auto.md
+*.bak
+*.bak.*
